@@ -76,8 +76,6 @@
   .foam{left:-4%;right:-4%;bottom:calc(14% - 2px)}
   .duck{animation:duckbob 2.4s ease-in-out infinite alternate;transform-origin:50% 100%}
   @keyframes duckbob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-8px) rotate(5deg)}}
-  .twink{font-size:22px;line-height:1;animation:twink 2.2s ease-in-out infinite alternate}
-  @keyframes twink{from{opacity:.25;transform:scale(.7) rotate(0)}to{opacity:1;transform:scale(1.1) rotate(20deg)}}
   #bArena{position:absolute;inset:0}
   .bubble{position:absolute;left:0;top:0;border-radius:50%;border:3px solid rgba(255,255,255,.85);will-change:transform;
     background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.95) 0 10%,rgba(170,225,255,.35) 38%,rgba(255,170,235,.28) 70%,rgba(160,255,210,.25) 100%);
@@ -620,14 +618,11 @@ function animalPop(cx,cy,pet){
   w.animate([{transform:'scale(.5)',opacity:0},{transform:'scale(1.1)',opacity:1,offset:.25},{transform:'scale(1)',opacity:1,offset:.8},{transform:'scale(1)',opacity:0}],{duration:1300}).onfinish=()=>w.remove();
   speak(pet.word,'ko-KR');
 }
-/* ===== 비눗방울 배경: 목욕 시간 (욕조·거품·고무오리·반짝이) ===== */
+/* ===== 비눗방울 배경: 목욕 시간 (물방울무늬·욕조·거품·고무오리) ===== */
 const DUCK_SVG=`<svg viewBox="0 0 120 100"><ellipse cx="62" cy="68" rx="46" ry="26" fill="#ffd43b"/><path d="M100 60 q16 -6 16 -20 q-14 2 -22 12z" fill="#ffd43b"/><circle cx="40" cy="38" r="24" fill="#ffd43b"/><path d="M14 40 q-14 2 -12 10 q8 4 18 -2z" fill="#ff9a3c"/>${deye(36,32,5)}${cheek(30,46,6,4)}<path d="M54 66 q16 -16 30 0 q-14 10 -30 0z" fill="#f5c02a"/></svg>`;
 function buildBath(){
   const d=$('bDecor'); d.innerHTML='';
   const add=(cls,html,css)=>{ const e=document.createElement('div'); e.className=cls; e.style.cssText=css; e.innerHTML=html; d.appendChild(e); return e; };
-  // 반짝이와 하트 (위쪽에 띄엄띄엄)
-  [[8,14,'✨'],[86,12,'💖'],[24,30,'⭐'],[70,26,'✨'],[48,10,'💗'],[92,40,'⭐'],[6,46,'💖'],[58,44,'✨']].forEach(([l,t,c],i)=>
-    add('twink',c,`left:${l}%;top:${t}%;animation-delay:${-i*.37}s;animation-duration:${1.8+i%3*.5}s`));
   // 욕조
   add('tub','','');
   // 욕조 위 거품 (흰 동그라미를 랜덤하게)
