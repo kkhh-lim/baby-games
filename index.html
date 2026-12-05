@@ -124,6 +124,8 @@
   @keyframes ray{from{opacity:.35}to{opacity:.9}}
   .sand{left:-5%;right:-5%;bottom:-4%;height:12%;border-radius:50% 50% 0 0/70% 70% 0 0;background:linear-gradient(#f6dfa8,#e8c785)}
   .dune{left:-10%;right:30%;bottom:-6%;height:13%;border-radius:50% 50% 0 0/80% 80% 0 0;background:#efd093}
+  .crawl{animation:crawl 11s ease-in-out infinite alternate;transform-origin:50% 60%}
+  @keyframes crawl{0%{transform:translateX(-4vw) rotate(-14deg)}25%{transform:translateX(-1vw) rotate(10deg)}50%{transform:translateX(2vw) rotate(-8deg)}75%{transform:translateX(5vw) rotate(12deg)}100%{transform:translateX(8vw) rotate(-6deg)}}
   .sway{transform-origin:50% 100%;animation:sway 4s ease-in-out infinite alternate}
   @keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
   .sbub{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.18);pointer-events:none;animation:sbup linear infinite}
@@ -810,12 +812,12 @@ function buildSeabed(sea){
   add('',DECO.rock('#8d9aa8'),-2,3.5,26);
   add('sway',DECO.weed('#2fae6b','#52c98a'),15,5,11);
   add('',DECO.tuft('#3fbf7a'),9,3.5,9);
-  add('',DECO.star('#ff9f5a','#ffd0a6'),27,2,13);
+  add('crawl',DECO.star('#ff9f5a','#ffd0a6'),27,2,13);
   add('sway',DECO.coral('#ff7f9f'),40,4.5,17);
   add('',DECO.rock('#a6b0bb'),53,2.5,16,{flip:true});
   add('',DECO.tuft('#3fbf7a'),47,3,9);
   add('sway',DECO.weed('#27a360','#4cc283'),66,5,13);
-  add('',DECO.star('#ff8fb0','#ffd2e0'),79,1.8,13);
+  add('crawl',DECO.star('#ff8fb0','#ffd2e0'),79,1.8,13).style.animationDelay='-5s';
   add('',DECO.shell(),89,2.5,10);
   add('',DECO.rock('#7b8794'),90,4,22);
   add('',DECO.tuft('#3fbf7a'),74,3.2,9);
@@ -831,7 +833,7 @@ function startFish(){
   let caught=0, fishes=[], done=false, recent=[]; setStars('hStars',0,8);
   const W=()=>innerWidth, H=()=>innerHeight, vm=()=>Math.min(innerWidth,innerHeight)/100;
   const unit=()=>Math.max(100,Math.min(190,vm()*24));
-  const base=f=>`translate(${f.x}px,${f.y+Math.sin(f.ph)*f.bob}px) scaleX(${f.dir>0?-1:1})`;
+  const base=f=>`translate(${f.x}px,${f.y+(f.oy||0)}px) rotate(${(f.rot||0)*(f.dir>0?1:-1)}deg) scale(${(f.sx||1)*(f.dir>0?-1:1)},${f.sy||1})`;
   const pick=()=>{ let t; do{ t=SEA[Math.random()*SEA.length|0]; }while(recent.includes(t.name)); recent.push(t.name); if(recent.length>4) recent.shift(); return t; };
   const spawn=(initial)=>{
     const t=pick(), el=document.createElement('div'); el.className='fish'; el.innerHTML=t.svg;
@@ -849,7 +851,7 @@ function startFish(){
       const lab=fx(t.name+'!',cx-100,Math.max(70,cy-r.height*.9),{width:'200px',textAlign:'center',fontSize:'38px',fontWeight:'900',color:'#fff',webkitTextStroke:'2px #1b6fc0',paintOrder:'stroke fill'});
       lab.animate([{transform:'scale(.5)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.25},{transform:'scale(1)',opacity:1,offset:.8},{transform:'translateY(-30px)',opacity:0}],{duration:1200}).onfinish=()=>lab.remove();
       later(()=>{
-        const up=`translate(${f.x}px,${-r.height-60}px) scaleX(${f.dir>0?-1:1})`;
+        const up=`translate(${f.x}px,${-r.height-60}px) rotate(0deg) scale(${f.dir>0?-1:1},1)`;
         el.animate([{transform:base(f)},{transform:up}],{duration:650,easing:'ease-in',fill:'forwards'});
         line.animate([{transform:'scaleY(1)'},{transform:'scaleY(0)'}],{duration:650,easing:'ease-in',fill:'forwards'});
       },260);
@@ -861,11 +863,27 @@ function startFish(){
     });
     fishes.push(f);
   };
+  /* 바다 친구마다 다른 움직임 */
+  const move=(f,dt)=>{
+    f.ph+=dt*3; f.tt=(f.tt||0)+dt; let sp=f.v; f.oy=Math.sin(f.ph)*8; f.rot=0; f.sx=1; f.sy=1;
+    const n=f.t.name;
+    if(n==='물고기'){ f.burst=Math.max(0,(f.burst||0)-dt); if(Math.random()<dt*.35) f.burst=.6; sp=f.v*(f.burst>0?2.6:1); f.rot=Math.sin(f.ph*2)*4; }
+    else if(n==='열대어'){ f.oy=Math.sin(f.ph*1.2)*38; f.rot=Math.cos(f.ph*1.2)*14; }
+    else if(n==='복어'){ sp=f.v*.8; const p=Math.max(0,Math.sin(f.tt*1.6)); f.sx=f.sy=1+.18*p; f.oy=Math.sin(f.ph*.7)*10; }
+    else if(n==='문어'){ const c=(f.tt%1.6)/1.6; sp=f.v*(c<.28?2.8:.35); f.sy=c<.28?.82:1.06; f.sx=c<.28?1.12:.97; f.oy=Math.sin(f.ph*.6)*14; }
+    else if(n==='상어'){ f.oy=Math.sin(f.ph*.8)*5; f.rot=Math.sin(f.ph*1.6)*2.5; }
+    else if(n==='고래'){ f.oy=Math.sin(f.ph*.45)*18; f.rot=Math.sin(f.ph*.45)*4; }
+    else if(n==='거북이'){ const p=Math.max(0,Math.sin(f.tt*2.2)); sp=f.v*(.55+.9*p); f.rot=Math.sin(f.tt*2.2)*7; f.oy=Math.sin(f.ph*.5)*6; }
+    else if(n==='해파리'){ const c=(f.tt%1.8)/1.8; f.y+=(c<.3?-70:18)*dt; f.y=Math.max(H()*.18,Math.min(H()*.72,f.y)); f.sy=c<.3?.8:1.06; f.sx=c<.3?1.1:.97; sp=f.v*.45; f.oy=0; }
+    // 가끔 방향을 바꾼다 (화면 안에 있을 때만)
+    if(n!=='해파리' && f.x>20 && f.x<W()-f.w-20 && Math.random()<dt*.07) f.dir*=-1;
+    f.x+=f.dir*sp*dt;
+  };
   for(let i=0;i<5;i++) spawn(true);
   loop(dt=>{
     for(const f of fishes){
       if(f.caught) continue;
-      f.x+=f.dir*f.v*dt; f.ph+=dt*3;
+      move(f,dt);
       f.el.style.transform=base(f);
       if(f.dir>0&&f.x>W()+40) f.x=-f.w-30;
       if(f.dir<0&&f.x<-f.w-30) f.x=W()+30;
