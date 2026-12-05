@@ -562,7 +562,8 @@ function setStars(id,n,total){
    (손을 뗀 신호를 놓쳐도 영원히 막히지 않게, 1.5초 지난 기록은 무시) */
 const activePtrs=new Map();
 document.addEventListener('pointerdown',e=>{ activePtrs.set(e.pointerId,performance.now()); },true);
-['pointerup','pointercancel','lostpointercapture'].forEach(t=>document.addEventListener(t,e=>activePtrs.delete(e.pointerId),true));
+// 손을 뗀 것은 pointerup/pointercancel 로만 판단 (터뜨린 대상이 사라질 때 오는 lostpointercapture 는 손을 뗀 게 아님)
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,e=>activePtrs.delete(e.pointerId),true));
 ['blur','visibilitychange'].forEach(t=>window.addEventListener(t,()=>activePtrs.clear()));
 function otherFingersDown(e){
   if(e.touches) return e.touches.length>1;
