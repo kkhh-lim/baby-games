@@ -389,8 +389,8 @@ function spawn(initial,slot){
   const x=Math.max(8,Math.min(W-bw-8,(W-bw)*(lane+Math.random()*.6)/4));
   const y= initial ? H*.18+Math.random()*(H*.5) : H+20;
   const b={el,item,x,y,bw,bh,speed:50+Math.random()*30,ph:Math.random()*6.28,amp:10+Math.random()*14,popped:false};
-  el.addEventListener('pointerdown',e=>{e.preventDefault(); pop(b);});
-  el.addEventListener('touchstart',e=>{e.preventDefault(); pop(b);},{passive:false});
+  el.addEventListener('pointerdown',e=>{e.preventDefault(); if(otherFingersDown(e)) return; pop(b);});
+  el.addEventListener('touchstart',e=>{e.preventDefault(); if(e.touches.length>1) return; pop(b);},{passive:false});
   balloons.push(b); place(b);
 }
 function place(b){ b.el.style.transform=`translate(${b.x+Math.sin(b.ph)*b.amp}px,${b.y}px)`; }
@@ -480,11 +480,11 @@ function bindStroke(el,onStart,onSeg,onEnd){
   const begin=(k,x,y)=>{ const p=rel(x,y); src[k]=p; onStart(p); };
   const move=(k,x,y)=>{ if(!src[k]) return; const p=rel(x,y); onSeg(src[k],p); src[k]=p; };
   const end=k=>{ if(src[k]){ src[k]=null; onEnd(); } };
-  el.addEventListener('pointerdown',e=>{ try{el.setPointerCapture(e.pointerId);}catch(_){} begin('p',e.clientX,e.clientY); });
+  el.addEventListener('pointerdown',e=>{ if(otherFingersDown(e)) return; try{el.setPointerCapture(e.pointerId);}catch(_){} begin('p',e.clientX,e.clientY); });
   el.addEventListener('pointermove',e=>move('p',e.clientX,e.clientY));
   ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>end('p')));
   const tp=e=>e.touches[0]||e.changedTouches[0];
-  el.addEventListener('touchstart',e=>{ e.preventDefault(); const t=tp(e); if(t) begin('t',t.clientX,t.clientY); },{passive:false});
+  el.addEventListener('touchstart',e=>{ e.preventDefault(); if(e.touches.length>1) return; const t=tp(e); if(t) begin('t',t.clientX,t.clientY); },{passive:false});
   el.addEventListener('touchmove',e=>{ e.preventDefault(); const t=tp(e); if(t) move('t',t.clientX,t.clientY); },{passive:false});
   ['touchend','touchcancel'].forEach(t=>el.addEventListener(t,e=>{ e.preventDefault(); end('t'); },{passive:false}));
 }
@@ -558,9 +558,21 @@ function setStars(id,n,total){
   $(id).style.fontSize=Math.max(10,Math.min(30,avail/total/1.2))+'px';
   $(id).innerHTML=Array.from({length:total},(_,i)=>`<span class="${i<n?'on':''}">⭐</span>`).join(''); }
 /* 누르는 순간 반응 (포인터+터치, 중복 무시) */
+/* 멀티터치 막기: 이미 다른 손가락이 닿아 있으면 새 손가락은 무시한다.
+   (손을 뗀 신호를 놓쳐도 영원히 막히지 않게, 1.5초 지난 기록은 무시) */
+const activePtrs=new Map();
+document.addEventListener('pointerdown',e=>{ activePtrs.set(e.pointerId,performance.now()); },true);
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>document.addEventListener(t,e=>activePtrs.delete(e.pointerId),true));
+['blur','visibilitychange'].forEach(t=>window.addEventListener(t,()=>activePtrs.clear()));
+function otherFingersDown(e){
+  if(e.touches) return e.touches.length>1;
+  const n=performance.now(); let c=0;
+  activePtrs.forEach((t,id)=>{ if(n-t>1500) activePtrs.delete(id); else if(id!==e.pointerId) c++; });
+  return c>0;
+}
 function press(el,fn){
   let t=-1e9;
-  const go=e=>{ if(e.cancelable) e.preventDefault(); const n=performance.now(); if(n-t<250) return; t=n; fn(e); };
+  const go=e=>{ if(e.cancelable) e.preventDefault(); if(otherFingersDown(e)) return; const n=performance.now(); if(n-t<250) return; t=n; fn(e); };
   el.addEventListener('pointerdown',go); el.addEventListener('touchstart',go,{passive:false});
 }
 let G=null;  // 현재 새 미니게임의 상태
